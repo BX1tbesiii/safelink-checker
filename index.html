@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%231769aa%22/><path d=%22M32 10l16 7v12c0 13-7 22-16 26-9-4-16-13-16-26V17z%22 fill=%22white%22/><path d=%22M25 32l5 5 10-11%22 fill=%22none%22 stroke=%22%231769aa%22 stroke-width=%224%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>">
+  <title>Safelink — فحص روابط وصف الرسائل</title>
+  <style>
+    :root {
+      --ink: #17283b;
+      --muted: #68768a;
+      --line: #dde5ef;
+      --blue: #1769aa;
+      --blue-soft: #edf5fb;
+      --green: #16856b;
+      --green-soft: #eaf7f3;
+      --amber: #b86e14;
+      --amber-soft: #fff4df;
+      --red: #b83b50;
+      --red-soft: #fdecef;
+      --surface: #ffffff;
+      --page: #f4f7fb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, "Segoe UI", Tahoma, Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 85% 12%, rgba(39, 137, 195, .08), transparent 24rem),
+        var(--page);
+    }
+    .shell { min-height: 100vh; display: grid; grid-template-columns: 230px 1fr; }
+    aside {
+      border-left: 1px solid var(--line);
+      background: rgba(255,255,255,.82);
+      padding: 28px 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+      background: var(--blue); color: white; box-shadow: 0 8px 20px rgba(23,105,170,.18);
+    }
+    nav { display: grid; gap: 8px; margin-top: 38px; }
+    nav button {
+      border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 700;
+      height: 46px; padding: 0 12px; border-radius: 10px; text-align: right; cursor: pointer;
+    }
+    nav button.active { color: var(--blue); background: var(--blue-soft); }
+    main { width: min(960px, calc(100% - 64px)); margin: 0 auto; padding: 34px 0 64px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+    .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+    .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    h1 { margin: 0 0 8px; font-size: clamp(28px, 4vw, 42px); letter-spacing: -.03em; }
+    .subtitle { margin: 0 0 26px; color: var(--muted); }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 14px 34px rgba(31,57,82,.06); }
+    .tabs { display: flex; border-bottom: 1px solid var(--line); padding: 0 18px; }
+    .tab {
+      border: 0; background: none; height: 58px; padding: 0 14px; color: var(--muted);
+      font: inherit; font-weight: 800; cursor: pointer; border-bottom: 3px solid transparent;
+    }
+    .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+    .panel { padding: 22px; }
+    .input-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+    input, textarea {
+      width: 100%; border: 1px solid var(--line); border-radius: 12px; background: #fbfdff;
+      color: var(--ink); font: inherit; outline: none;
+    }
+    input { height: 52px; padding: 0 14px; direction: ltr; text-align: left; }
+    textarea { min-height: 126px; resize: vertical; padding: 14px; line-height: 1.7; direction: rtl; }
+    input:focus, textarea:focus { border-color: #77a9ce; box-shadow: 0 0 0 3px rgba(23,105,170,.08); }
+    .check {
+      height: 52px; border: 0; border-radius: 12px; padding: 0 22px; color: white;
+      background: var(--blue); font: inherit; font-weight: 800; cursor: pointer;
+    }
+    .privacy { margin: 11px 2px 0; color: var(--muted); font-size: 12px; }
+    .result { display: none; margin-top: 18px; border-radius: 14px; border: 1px solid var(--line); overflow: hidden; }
+    .result.show { display: block; }
+    .result-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; }
+    .score-wrap { display: flex; align-items: center; gap: 12px; }
+    .score {
+      width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
+      border: 7px solid currentColor; font-weight: 900;
+    }
+    .result.safe .result-head { background: var(--green-soft); color: var(--green); }
+    .result.caution .result-head { background: var(--amber-soft); color: var(--amber); }
+    .result.danger .result-head { background: var(--red-soft); color: var(--red); }
+    .result-title { margin: 0 0 3px; color: var(--ink); }
+    .result-sub { color: var(--muted); font-size: 13px; }
+    .findings { display: grid; gap: 8px; padding: 14px 18px 18px; }
+    .finding { display: grid; grid-template-columns: 28px 1fr; gap: 9px; align-items: start; font-size: 14px; }
+    .finding-icon {
+      width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center;
+      background: #eef2f6; color: var(--muted); font-size: 12px;
+    }
+    .finding strong { display: block; margin-bottom: 2px; }
+    .finding span { color: var(--muted); }
+    .tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+    .tip { padding: 18px; }
+    .tip b { display: block; margin-bottom: 7px; }
+    .tip p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    [hidden] { display: none !important; }
+    @media (max-width: 760px) {
+      .shell { display: block; }
+      aside { display: none; }
+      main { width: min(100% - 32px, 960px); padding-top: 24px; }
+      .input-row { grid-template-columns: 1fr; }
+      .check { width: 100%; }
+      .tips { grid-template-columns: 1fr; }
+      .topbar { margin-bottom: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand"><span class="brand-mark">◆</span><span>Safelink</span></div>
+      <nav><button class="active">فحص</button><button disabled title="قريبًا">التقارير</button><button disabled title="قريبًا">الإعدادات</button></nav>
+    </aside>
+    <main>
+      <div class="topbar">
+        <div class="status"><i></i> يعمل بدون إرسال البيانات</div>
+      </div>
+      <h1>فحص سلامة الرابط والرسالة</h1>
+      <p class="subtitle">اكتشف مؤشرات التصيد قبل ما تفتح الرابط أو تشارك معلوماتك.</p>
+      <section class="card">
+        <div class="tabs">
+          <button class="tab active" data-tab="url">فحص رابط</button>
+          <button class="tab" data-tab="message">فحص رسالة</button>
+        </div>
+        <div class="panel" id="url-panel">
+          <div class="input-row">
+            <input id="url-input" type="url" placeholder="https://example.com" autocomplete="off">
+            <button class="check" id="check-url">افحص الرابط</button>
+          </div>
+          <p class="privacy">الفحص يتم داخل المتصفح فقط ولا يتم حفظ الرابط.</p>
+        </div>
+        <div class="panel" id="message-panel" hidden>
+          <textarea id="message-input" placeholder="الصق نص الرسالة المشبوهة هنا..."></textarea>
+          <div class="input-row" style="margin-top:10px">
+            <div></div>
+            <button class="check" id="check-message">افحص الرسالة</button>
+          </div>
+          <p class="privacy">لا نرسل نص الرسالة أو نحفظه.</p>
+        </div>
+      </section>
+      <section class="result" id="result">
+        <div class="result-head">
+          <div class="score-wrap"><div class="score" id="score">0</div><div><h3 class="result-title" id="result-title"></h3><div class="result-sub" id="result-sub"></div></div></div>
+        </div>
+        <div class="findings" id="findings"></div>
+      </section>
+      <section class="tips">
+        <div class="card tip"><b>تأكّد من النطاق</b><p>اقرأ اسم النطاق الأساسي، خصوصًا قبل إدخال كلمة مرور.</p></div>
+        <div class="card tip"><b>لا تستعجل</b><p>الرسائل التي تهددك بالحظر أو المكافأة غالبًا تحاول دفعك لاتخاذ قرار سريع.</p></div>
+        <div class="card tip"><b>استعمل القناة الرسمية</b><p>ادخل للموقع من تطبيقك أو كتابة عنوانه بنفسك بدل الضغط على الرابط.</p></div>
+      </section>
+    </main>
+  </div>
+  <script>
+    const result = document.getElementById('result');
+    const scoreEl = document.getElementById('score');
+    const titleEl = document.getElementById('result-title');
+    const subEl = document.getElementById('result-sub');
+    const findingsEl = document.getElementById('findings');
+
+    document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('url-panel').hidden = tab.dataset.tab !== 'url';
+      document.getElementById('message-panel').hidden = tab.dataset.tab !== 'message';
+      result.className = 'result';
+    }));
+
+    function showResult(score, findings) {
+      let level = 'safe', title = 'لا توجد مؤشرات واضحة', sub = 'نتيجة أولية، ليست تأكيدًا من مزود أمن.';
+      if (score >= 70) { level = 'danger'; title = 'عالية الخطورة'; sub = 'لا تفتح الرابط ولا تشارك معلومات حساسة.'; }
+      else if (score >= 35) { level = 'caution'; title = 'مشتبه أو يحتاج تحققًا'; sub = 'تحقق عبر قناة رسمية مستقلة.'; }
+      scoreEl.textContent = score;
+      titleEl.textContent = title;
+      subEl.textContent = sub;
+      findingsEl.innerHTML = findings.length
+        ? findings.map(f => `<div class="finding"><div class="finding-icon">!</div><div><strong>${escapeHTML(f.title)}</strong><span>${escapeHTML(f.detail)}</span></div></div>`).join('')
+        : '<div class="finding"><div class="finding-icon">✓</div><div><strong>لم نعثر على مؤشرات قوية</strong><span>ابقَ يقظًا وتحقق من المصدر بطرق رسمية.</span></div></div>';
+      result.className = `result show ${level}`;
+      result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function escapeHTML(value) {
+      return value.replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[c]));
+    }
+
+    document.getElementById('check-url').addEventListener('click', () => {
+      const raw = document.getElementById('url-input').value.trim();
+      if (!raw) { showResult(20, [{ title: 'لم تدخل رابطًا', detail: 'أدخل عنوانًا كاملًا أو حتى اسم نطاق للفحص.' }]); return; }
+      let url;
+      try { url = new URL(/^https?:\/\//i.test(raw) ? raw : 'http://' + raw); }
+      catch { showResult(60, [{ title: 'صيغة رابط غير صحيحة', detail: 'النص لا يبدو كعنوان رابط صالح.' }]); return; }
+      let score = 0;
+      const findings = [];
+      if (url.protocol !== 'https:') { score += 25; findings.push({ title: 'الاتصال غير مشفر', detail: 'الرابط لا يستخدم HTTPS.' }); }
+      if (/\d{1,3}(?:\.\d{1,3}){3}/.test(url.hostname)) { score += 35; findings.push({ title: 'الرابط يستخدم عنوان IP', detail: 'المواقع الرسمية نادرًا ما تستخدم IP مباشرة.' }); }
+      const host = url.hostname.replace(/^www\./, '');
+      const labels = host.split('.');
+      if (labels.length > 3) { score += 15; findings.push({ title: 'نطاق طويل جدًا', detail: 'وجود نطاقات فرعية كثيرة قد يكون مؤشرًا شائعًا في الروابط المضللة.' }); }
+      if (/[@%]/.test(url.href)) { score += 30; findings.push({ title: 'رموز مشبوهة في الرابط', detail: 'الرمز @ أو الترميزات قد تُخفي وجهة الرابط الحقيقية.' }); }
+      const suspicious = ['login','verify','secure','account','update','bonus','gift','wallet','invoice','bank'];
+      const hit = suspicious.filter(word => url.pathname.toLowerCase().includes(word)).length;
+      if (hit) { score += 10 * hit; findings.push({ title: 'كلمات حساسة في المسار', detail: 'المسار يحتوي كلمات مثل تسجيل الدخول أو التحقق أو الحساب.' }); }
+      if (url.hostname.length > 30) { score += 10; findings.push({ title: 'اسم نطاق غير اعتيادي', detail: 'النطاق أطول من المعتاد وقد يحاول تقليد علامة معروفة.' }); }
+      showResult(Math.min(score, 100), findings);
+    });
+
+    document.getElementById('check-message').addEventListener('click', () => {
+      const text = document.getElementById('message-input').value.trim();
+      if (!text) { showResult(20, [{ title: 'الرسالة فارغة', detail: 'الصق نصًا للمراجعة.' }]); return; }
+      const lower = text.toLowerCase();
+      let score = 0;
+      const findings = [];
+      const patterns = [
+        [/الآن|فورا|خلال \d+|ينتهي|المهلة|حالا/, 'ضغط لإتخاذ قرار سريع', 'التهديد بالعجلة هو أسلوب شائع في التصيد.'],
+        [/حسابك|حسابك سيتم|حظر|تعليق/, 'تهديد بالحظر أو التعليق', 'الرسالة تستعمل الخوف من فقدان الحساب.'],
+        [/كلمة المرور|الرمز|otp|التحقق|تسجيل الدخول|بياناتك/, 'طلب بيانات حساسة', 'لا تشارك كلمات مرور أو رموز تحقق عبر رسائل.'],
+        [/جائزة|مكافأة|ربح|ضريبة|هدية|عملات|مبلغ/, 'مكافأة أو دفع مشبوه', 'عرض غير متوقع قد يكون فخًا ماليًا.'],
+        [/اضغط|افتح الرابط|انقر|سجل دخول|زور/, 'دعوة للضغط أو تسجيل الدخول', 'المرسل يحاول توجيهك لموقع خارجي.'],
+        [/urgent|password|verify|suspended|login|winner|click/, 'عبارات تصيد شائعة بالإنجليزية', 'النص يحتوي كلمات مرتبطة عادة برسائل احتيالية.']
+      ];
+      for (const [rx, title, detail] of patterns) {
+        if (rx.test(lower)) { score += title.includes('بيانات') ? 28 : 15; findings.push({ title, detail }); }
+      }
+      const urls = text.match(/https?:\/\/[^\s]+|www\.[^\s]+/gi);
+      if (urls) { score += 12; findings.push({ title: 'الرسالة تتضمن رابطًا', detail: `تم العثور على ${urls.length} رابط داخل النص. افحصه منفصلًا قبل فتحه.` }); }
+      showResult(Math.min(score, 100), findings);
+    });
+  </script>
+</body>
+</html>
